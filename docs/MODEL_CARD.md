@@ -17,7 +17,7 @@ tags:
 
 A 2.67 MB model that recognizes single spoken English words on one CPU thread. It runs offline with the NanoASR Rust engine and needs no third-party runtime packages. This is a research prototype.
 
-**It is not a dictation model.** It scores 100% word error rate on LibriSpeech test-clean. Do not use its output to trigger actions.
+**It is not a dictation model.** An earlier version scored 100% word error rate on LibriSpeech test-clean, and this one knows the same 35 words. Do not use its output to trigger actions.
 
 ## Words
 
@@ -29,10 +29,10 @@ Speech Commands v0.02 official test list, speakers not seen in training, exact t
 
 | Test | Correct |
 |---|---|
-| All 35 words | 7567 of 11005 (68.76%) |
-| yes, no, go, stop | 1279 of 1637 (78.13%) |
+| All 35 words | 7997 of 11005 (72.67%) |
+| yes, no, go, stop | 1338 of 1637 (81.73%) |
 
-On an Apple M2, 60 seconds of audio takes 0.248 s of CPU time with 4144 KiB peak resident memory. Other devices have not been measured.
+On an Apple M2, measured with earlier weights of the same size, 60 seconds of audio takes 0.248 s of CPU time with 4144 KiB peak resident memory. Other devices have not been measured.
 
 ## Use
 
@@ -49,7 +49,7 @@ About 5.09 million parameters: a 512-channel temporal-shift network with 19 resi
 ## Limitations
 
 - Words outside the list produce wrong or meaningless text.
-- follow, forward, learn and backward are right 31% to 40% of the time.
+- follow, forward, backward and learn are right 35% to 49% of the time.
 - Accuracy by accent, age, gender or noise level was not measured.
 
 ## Attribution

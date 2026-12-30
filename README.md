@@ -4,7 +4,7 @@ Single-threaded CPU speech research prototype. Rust handles inference, Python tr
 
 | Model | Size | Knows | Accuracy on unseen speakers |
 |---|---|---|---|
-| nanoasr-en-words-int4.bin (private) | 2.67 MB | 35 English words | 68.76% on all 35, 78.13% on yes, no, go, stop |
+| nanoasr-en-words-int4.bin (private) | 2.67 MB | 35 English words | 72.67% on all 35, 81.73% on yes, no, go, stop |
 | models/demo.bin | 5.16 MB | 4 synthetic words, test fixture | 16.13% on yes, no, go, stop |
 
 Neither model can transcribe sentences: both score 100% word error rate on LibriSpeech test-clean. Never use the output to trigger actions. See docs/results/2026-12-30-apple-m2.md for measurements and docs/MODEL_CARD.md for the model card.
