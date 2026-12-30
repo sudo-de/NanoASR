@@ -1,29 +1,33 @@
 """Single-utterance CPU training. Uses the deployment feature extractor."""
 import os
-for key in ('OPENBLAS_NUM_THREADS','MKL_NUM_THREADS','OMP_NUM_THREADS','BLIS_NUM_THREADS'):
+for key in ('OPENBLAS_NUM_THREADS','MKL_NUM_THREADS','OMP_NUM_THREADS','BLIS_NUM_THREADS','VECLIB_MAXIMUM_THREADS'):
     os.environ[key]='1'
 import argparse,json,subprocess,wave
 from pathlib import Path
 import numpy as np
 D,L,V=512,19,29
 alphabet="_ abcdefghijklmnopqrstuvwxyz'"
-exe=os.getenv("NANOASR_BIN",str(Path(__file__).resolve().parent/"target"/"release"/"nanoasr"))
+exe=os.getenv("NANOASR_BIN",str(Path(__file__).resolve().parents[1]/"target"/"release"/"nanoasr"))
 
 def init(seed=7):
     rng=np.random.default_rng(seed)
     return [(rng.standard_normal((m,n),dtype=np.float32)/np.float32(n**.5),np.zeros(m,'f'))
             for n,m in [(160,D)]+[(D,D)]*L+[(D,V)]]
 
-def export(net,path):
+def export(net,path,int4=False):
+    """INT8 weights, or INT4 in the residual layers (NANO0002, low nibble first)."""
     with open(path,'wb') as out:
-        out.write(b'NANO0001')
-        for w,b in net:
+        out.write(b'NANO0002' if int4 else b'NANO0001')
+        for i,(w,b) in enumerate(net):
             if not (np.isfinite(w).all() and np.isfinite(b).all()):
                 raise ValueError("Unstable training")
-            scale=np.maximum(abs(w).max(1),1e-8)/127
+            top=7 if int4 and 0<i<=L else 127
+            scale=np.maximum(abs(w).max(1),1e-8)/top
             out.write(scale.astype('<f4').tobytes())
             out.write(b.astype('<f4').tobytes())
-            out.write(np.rint(w/scale[:,None]).clip(-127,127).astype('i1').tobytes())
+            q=np.rint(w/scale[:,None]).clip(-top,top).astype('i1')
+            if top==7:q=(q[:,::2]&15)|((q[:,1::2]&15)<<4)
+            out.write(q.tobytes())
 
 def features(pcm):
     data=subprocess.check_output([exe,'--features'],input=pcm,stderr=subprocess.DEVNULL)

@@ -6,7 +6,7 @@ import numpy as np
 
 import os
 rust=os.getenv('NANOASR_BIN','./target/release/nanoasr')
-engines={'C':['./nano','demo.bin'],'Rust':[rust,'demo.bin'],'Portable':[rust,'demo.bin','--scalar']}
+engines={'C':['./target/nano','models/demo.bin'],'Rust':[rust,'models/demo.bin'],'Portable':[rust,'models/demo.bin','--scalar']}
 
 def run(cmd,data):
     return sp.run(cmd,input=data,capture_output=True,check=True).stdout
@@ -52,12 +52,12 @@ assert check(bytes(32000),['--gate'])==''
 check(clips[0]+bytes(32000)+clips[1],['--gate'])
 check(b'\x00\x80')
 for data in (b'',b'x'):
-    assert sp.run([rust,'demo.bin'],input=data,capture_output=True).returncode
+    assert sp.run([rust,'models/demo.bin'],input=data,capture_output=True).returncode
 assert sp.run([rust,'Cargo.toml'],input=clips[0],capture_output=True).returncode
 pcm=b''.join(clips)
 a,b,c=[run(cmd+['--logits'],pcm) for cmd in engines.values()]
 assert b==c
-for kind,ref,actual in [('logits',a,b),('features',run(['./nano','--features'],pcm),run([rust,'--features'],pcm))]:
+for kind,ref,actual in [('logits',a,b),('features',run(['./target/nano','--features'],pcm),run([rust,'--features'],pcm))]:
     x,y=[np.frombuffer(s,'<f4') for s in (ref,actual)]
     err=np.linalg.norm(x-y)/np.linalg.norm(x)
     print(kind,'C vs Rust relative L2 error',err)

@@ -15,7 +15,8 @@ if __name__=='__main__':
         losses=[step(net,f,w,.01 if epoch<40 else .001, warm=epoch<40) for f,w in examples]
         if epoch%10==9:
             print(epoch+1,np.mean(losses),[decode(forward(net,f)[0].argmax(1)) for f,w in examples],flush=True)
-    export(net,'demo.bin')
+    model=str(Path(__file__).resolve().parents[1]/'models'/'demo.bin')
+    export(net,model)
     for voice,word,pcm in data:
-        pred=subprocess.check_output([exe,'demo.bin'],input=pcm,stderr=subprocess.DEVNULL)
+        pred=subprocess.check_output([exe,model],input=pcm,stderr=subprocess.DEVNULL)
         print(voice,word,pred.decode().strip() or '<blank>')

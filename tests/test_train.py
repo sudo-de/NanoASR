@@ -1,3 +1,6 @@
+import sys
+from pathlib import Path
+sys.path.insert(0,str(Path(__file__).resolve().parents[1]/'python'))
 from train import *
 import tempfile,sys
 rng=np.random.default_rng(123)
@@ -25,6 +28,21 @@ with tempfile.TemporaryDirectory() as tmp:
     out=np.frombuffer(run(pcm,'--logits'),'<f4').reshape(-1,V)
     error=np.linalg.norm(logits-out)/np.linalg.norm(logits)
     print('relative logit error',error)
+    assert error<.05
+    # INT4: the engine must reproduce the packed weights, not the float ones.
+    path4=Path(tmp)/'int4.bin'
+    export(net,path4,int4=True)
+    assert path4.stat().st_size==2669296
+    def nearest(w):
+        s=np.maximum(abs(w).max(1,keepdims=True),1e-8)/7
+        return np.rint(w/s).clip(-7,7)*s
+    rounded=[(nearest(w),b) if 0<i<=L else (w,b) for i,(w,b) in enumerate(net)]
+    want,_=forward(rounded,f)
+    got=[np.frombuffer(subprocess.check_output([exe,str(path4),'--logits',*a],input=pcm),'<f4').reshape(-1,V)
+         for a in ([],['--scalar'])]
+    assert (got[0]==got[1]).all()
+    error=np.linalg.norm(want-got[0])/np.linalg.norm(want)
+    print('INT4 relative logit error',error)
     assert error<.05
     assert run(bytes(32000),'--gate')==b'\n'
     assert len(run(pcm[:2],'--logits'))==V*4

@@ -1,8 +1,25 @@
 /target/
-/nano
 __pycache__/
 *.pyc
 .venv/
 *.npz
 .DS_Store
 .claude/settings.local.json
+
+# Secrets and private keys
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+id_rsa*
+id_ed25519*
+
+# Private trained models. Only the demo model is public.
+/models/*
+!/models/demo.bin
+
+# Voice recordings
+*.wav
+*.flac
+*.s16le

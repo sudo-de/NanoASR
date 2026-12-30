@@ -9,5 +9,5 @@ def main():
         with tempfile.TemporaryFile() as fp:
             fp.write((data*(1920000//len(data)+1))[:1920000])
             fp.seek(0)
-            subprocess.run(['./nano','demo.bin',*args],stdin=fp,stdout=subprocess.DEVNULL,check=True)
+            subprocess.run(['./target/nano','models/demo.bin',*args],stdin=fp,stdout=subprocess.DEVNULL,check=True)
 if __name__=='__main__':main()
