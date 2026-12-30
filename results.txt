@@ -1,0 +1,19 @@
+make: TMPDIR value /tmp: No such file or directory
+make: using default temporary directory '/tmp'
+python3 test.py --bench
+samples=16000 active_blocks=25 cpu_seconds=0.00634
+VmHWM:	    5944 kB
+samples=16000 active_blocks=0 cpu_seconds=0.00003
+VmHWM:	     956 kB
+samples=1 active_blocks=1 cpu_seconds=0.00048
+VmHWM:	    5948 kB
+parameters 5087773
+synthetic loss 15.59213960661674 14.908685978056837
+bytes 5159664
+relative logit error 0.011466981
+noise
+samples=960000 active_blocks=1500 cpu_seconds=0.37539
+VmHWM:	    5948 kB
+silence
+samples=960000 active_blocks=0 cpu_seconds=0.00016
+VmHWM:	     956 kB

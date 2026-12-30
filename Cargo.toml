@@ -1,0 +1,11 @@
+[package]
+name = "nanoasr"
+version = "0.2.0"
+edition = "2021"
+rust-version = "1.77"
+
+[profile.release]
+lto = true
+codegen-units = 1
+panic = "abort"
+strip = true

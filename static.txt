@@ -1,0 +1,32 @@
+Linux x86_64 rustc 1.85.1 (4eb161250 2025-03-15)
+cc (Debian 14.2.0-19) 14.2.0
+slt yes yes
+slt no no
+slt go go
+slt stop stop
+awb yes yes
+awb no no
+awb go go
+awb stop stop
+rms yes yes
+rms no no
+rms go go
+rms stop stop
+kal yes ye
+kal no gno
+kal go go
+kal stop o
+kal16 yes yeo
+kal16 no go
+kal16 go go
+kal16 stop so
+All 20 transcripts match between C and both Rust modes.
+logits C vs Rust relative L2 error 0.000110217574
+features C vs Rust relative L2 error 1.1057585e-06
+samples=12000 active_blocks=19 kernel=avx2
+speech C median CPU seconds 0.37265, median peak RSS 5948 KiB
+speech Rust median CPU seconds 0.66405, median peak RSS 5492 KiB
+speech Portable median CPU seconds 3.03390, median peak RSS 5504 KiB
+silence C median CPU seconds 0.00098, median peak RSS 956 KiB
+silence Rust median CPU seconds 0.00072, median peak RSS 464 KiB
+silence Portable median CPU seconds 0.00083, median peak RSS 452 KiB

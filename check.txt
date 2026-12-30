@@ -1,0 +1,19 @@
+cargo build --release --offline
+    Finished `release` profile [optimized] target(s) in 0.00s
+python3 test.py --bench
+samples=16000 active_blocks=25 kernel=avx2
+VmHWM:	    6288 kB
+samples=16000 active_blocks=0 kernel=avx2
+VmHWM:	    1204 kB
+samples=1 active_blocks=1 kernel=avx2
+VmHWM:	    6280 kB
+parameters 5087773
+synthetic loss 15.59213960661674 14.908685978056837
+bytes 5159664
+relative logit error 0.011466981
+noise
+samples=960000 active_blocks=1500 kernel=avx2
+VmHWM:	    6264 kB
+silence
+samples=960000 active_blocks=0 kernel=avx2
+VmHWM:	    1204 kB

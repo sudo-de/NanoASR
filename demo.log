@@ -1,0 +1,32 @@
+10 1.0418279 ['go', 'gygo', 'gyno', 'ngo', 'gyes', 'gynyes', 'stno', 'stgeo', 'stsgogo', 'gno', 'ygo', 'yeos']
+20 0.7817459 ['yes', 'yno', 'sto', 'ggo', 'ygo', 'ysttgopo', 'yno', 'yno', 'ygo', 'yes', 'stop', 'yes']
+30 0.6541726 ['yes', 'ngo', 'stoyn', 'yststgonpo', 'nyes', 'gngo', 'stog', 'no', 'noy', 'ygo', 'no', 'ynyes']
+40 0.5162285 ['stoy', 'ngo', 'no', 'ngo', 'nstonp', 'stop', 'nyes', 'ngo', 'no', 'nyes', 'yes', 'no']
+50 0.7281137471797723 ['no', 'yes', 'no', 'yes', 'sto', 'gno', 'sto', 'go', 'gyes', 'go', 'go', 'stop']
+60 0.5424419560372189 ['go', 'sto', 'go', 'no', 'yes', 'no', 'yes', 'stop', 'no', 'go', 'yes', 'sto']
+70 0.4123649577807968 ['stop', 'yes', 'to', 'nyes', 'go', 'no', 'go', 'go', 'yes', 'sto', 'no', 'no']
+80 0.32816883354983234 ['no', 'sto', 'go', 'sto', 'go', 'no', 'no', 'yes', 'go', 'sto', 'yes', 'yes']
+90 0.27508303719494304 ['no', 'yes', 'sto', 'go', 'sto', 'go', 'no', 'no', 'yes', 'yes', 'sto', 'go']
+100 0.2332026775013555 ['sto', 'yes', 'go', 'yes', 'sto', 'no', 'no', 'no', 'yes', 'stop', 'go', 'go']
+110 0.2058862623177472 ['no', 'yes', 'go', 'go', 'yes', 'stop', 'no', 'stop', 'yes', 'no', 'stop', 'go']
+120 0.18410333923290337 ['go', 'no', 'stop', 'yes', 'no', 'stop', 'go', 'go', 'yes', 'no', 'stop', 'yes']
+slt yes yes
+slt no no
+slt go go
+slt stop stop
+awb yes yes
+awb no no
+awb go go
+awb stop stop
+rms yes yes
+rms no no
+rms go go
+rms stop stop
+kal yes ye
+kal no gno
+kal go go
+kal stop o
+kal16 yes yeo
+kal16 no go
+kal16 go go
+kal16 stop so

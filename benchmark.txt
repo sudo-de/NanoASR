@@ -1,0 +1,6 @@
+speech
+samples=960000 active_blocks=1500 cpu_seconds=0.37711
+VmHWM:	    5948 kB
+silence
+samples=960000 active_blocks=0 cpu_seconds=0.00019
+VmHWM:	     960 kB

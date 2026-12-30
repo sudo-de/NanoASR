@@ -1,0 +1,8 @@
+/target/
+/nano
+__pycache__/
+*.pyc
+.venv/
+*.npz
+.DS_Store
+.claude/settings.local.json
