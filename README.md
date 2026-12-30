@@ -33,18 +33,26 @@ Accuracy is from the Google Speech Commands v0.02 test list. Memory was measured
 
 The 35-word model is not public. This repository includes only a small demo model, which was trained on four computer-generated words and works poorly on real voices. You can [train your own 35-word model](docs/GUIDE.md#build-and-test) from public data.
 
-You need Rust, and FFmpeg to convert audio.
+You need Rust, and FFmpeg to convert audio. Replace clip.wav with your own recording of one word.
 
     git clone https://github.com/sudo-de/NanoASR
     cd NanoASR
     cargo build --release
     ffmpeg -loglevel error -i clip.wav -ac 1 -ar 16000 -f s16le - | ./target/release/nanoasr models/demo.bin
 
-## Next
+## Roadmap
 
-1. English sentences
-2. A second language
-3. A phone app
+| Step | Goal | Status |
+|---|---|---|
+| 1. Engine | Rust, INT4 and INT8, one CPU thread | Done |
+| 2. Single words | 35 English words | Done, 72.7% correct |
+| 3. English sentences | First model that writes full sentences | Next |
+| 4. Better sentences | Fewer than 30 wrong words in 100 on LibriSpeech test-clean | Planned |
+| 5. Open ASR Leaderboard | Test on its public English datasets, then submit | Planned |
+| 6. More languages | One small model per language | Planned |
+| 7. Phones | Android and iOS app library, tested on real devices | Planned |
+
+The limits stay the same at every step: under 5 MB of model, under 10 MiB of memory, offline. The aim is the best accuracy for this size, not the top of the leaderboard.
 
 ## More
 
