@@ -50,6 +50,6 @@ You need Rust, and FFmpeg to convert audio.
 
 - [Guide](docs/GUIDE.md): build, test, train and evaluate
 - [Model card](docs/MODEL_CARD.md): the 35-word model
-- [AGENTS.md](AGENTS.md): how the engine works
+- [Engine](docs/ENGINE.md): how it works and the model format
 
 Code license: [Apache-2.0](LICENSE). Training data: Speech Commands v0.02 by Pete Warden, Google, CC BY 4.0.

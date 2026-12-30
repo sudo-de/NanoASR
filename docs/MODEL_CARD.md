@@ -1,5 +1,4 @@
 ---
-license: apache-2.0
 language: en
 pipeline_tag: automatic-speech-recognition
 datasets:
@@ -56,6 +55,10 @@ Say one word per clip.
 ## How it was made
 
 The network has about 5.09 million parameters: 512 channels and 19 layers that pass information forward in time. It writes one letter at a time. Most weights are stored in 4 bits (INT4). It was trained on 84,843 clips with changes in timing, volume and background noise.
+
+## License
+
+This model is private and has no public license yet. The Apache-2.0 license of the project covers the code, not this model.
 
 ## Credit
 
