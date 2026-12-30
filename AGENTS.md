@@ -1,6 +1,6 @@
 # NanoASR engineering guide
 
-NanoASR is a single-threaded, offline speech recognition experiment. The main constraint is peak resident memory on CPU. Preserve accuracy while reducing CPU time. The four-word synthetic model is a test fixture and unsuitable for real dictation. The private models/commands35-int4.bin, which is not in the repository, recognizes 35 single words and is also unsuitable for dictation.
+NanoASR is a single-threaded, offline speech recognition experiment. The main constraint is peak resident memory on CPU. Preserve accuracy while reducing CPU time. The four-word synthetic model is a test fixture and unsuitable for real dictation. The private models/nanoasr.bin, which is not in the repository, recognizes 35 single words and is also unsuitable for dictation.
 
 ## Where to work
 
