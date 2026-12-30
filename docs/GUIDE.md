@@ -21,7 +21,7 @@ One utterance per invocation. Transcripts go to stdout and diagnostics to stderr
 - bench: speed, memory and parity tools.
 - tests: Python tests. Rust unit tests sit next to the code.
 - models: the demo weights. Other files here are ignored by Git. bin: prebuilt Linux binary.
-- docs: this guide, the model card, v0.1 notes and recorded results.
+- docs: this guide, the engine notes, the model card, v0.1 notes and recorded results.
 
 ## Build and test
 
@@ -49,4 +49,4 @@ The first command prints exact command accuracy, a confusion matrix, WER and CER
 
 The recorded v0.2 results are in docs/results. comparison.txt covers the default Linux Rust build. static.txt covers the included static executable. Each compares identical PCM input using C, Rust with automatic CPU dispatch and Rust with its portable kernel. Each timing is the median of five fresh processes after a warmup, on 60 seconds of repeated synthetic commands or gated silence. CPU time includes startup and loading. Peak RSS comes from Linux VmHWM. The tests exclude input synthesis and audio capture. These results do not establish phone battery consumption, general speech accuracy or real-world latency.
 
-See [AGENTS.md](../AGENTS.md) for how a prediction works and the model format.
+See [ENGINE.md](ENGINE.md) for how a prediction works and the model format.

@@ -1,8 +1,8 @@
-# NanoASR engineering guide
+# How the engine works
 
-NanoASR is a single-threaded, offline speech recognition experiment. The main constraint is peak resident memory on CPU. Preserve accuracy while reducing CPU time. The four-word synthetic model is a test fixture and unsuitable for real dictation. The private models/nanoasr-en-words-int4.bin, which is not in the repository, recognizes 35 single words and is also unsuitable for dictation.
+NanoASR is a single-threaded, offline speech recognition engine. The main constraint is peak resident memory on CPU. Preserve accuracy while reducing CPU time. The four-word synthetic model is a test fixture and unsuitable for real dictation. The private models/nanoasr-en-words-int4.bin, which is not in the repository, recognizes 35 single words and is also unsuitable for dictation.
 
-## Where to work
+## Where things are
 
 - src/main.rs is the Rust CLI, model reader and greedy CTC decoder. src/features.rs holds feature extraction, src/model.rs the weight layout and temporal state, and src/kernels.rs the integer kernels. No external crates are needed.
 - baseline/nano.c is the v0.1 comparison baseline. Keep a reproducible copy if you change it.
@@ -28,7 +28,3 @@ The NANO0001 format starts with eight magic bytes followed by 21 matrices, each 
 Kernels take a whole matrix. The portable loops are the reference and every SIMD kernel must match them exactly: AVX2 on x86-64, sdot on ARM with dotprod, and simd128 on WebAssembly when built with -C target-feature=+simd128. ARM without dotprod uses the portable loops, which the compiler vectorizes; a hand-written vmlal kernel measured slower on Apple M2. Kernels assume input widths that are multiples of 32. If you change dimensions, handle tails and update the exporter and tests together. The sdot kernel relies on inputs staying within ±2047. Logits differ slightly between platforms because of the system math library, not the kernels.
 
 Run make check and make compare from the project root. On an Apple Silicon Mac, test AVX2 with ROSETTA_ADVERTISE_AVX=1 cargo test --release --target x86_64-apple-darwin and confirm the output says kernel avx2 (use -- --nocapture). To exercise the static build, use NANOASR_BIN=./bin/nanoasr-linux-x86_64 python3 bench/compare.py. Benchmark the same clips on the same hardware, include compiler settings and show both wins and regressions. Keep test speakers separate from training and tuning. Synthetic agreement measures compatibility only. Avoid claiming real-world WER or power savings without measurements.
-
-## Suggested next task for an agent
-
-Read README.md and AGENTS.md. Reproduce the current baseline first. Add a batch evaluator for a local manifest of real, consented WAV recordings with IDs, speaker IDs and transcripts. Validate sample format and reject speaker overlap between train and test manifests. Run each clip as a new utterance, report exact command accuracy and a confusion matrix, and save predictions for evaluate.py. Include tests with fabricated fixtures. Keep inference offline and single-threaded. If no real data is available, report only fixture results and list the missing inputs. Do not retrain, upload or publish anything as part of that evaluation.

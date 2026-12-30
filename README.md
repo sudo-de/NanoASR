@@ -1,12 +1,17 @@
 # NanoASR
 
-A small, offline speech recognizer written in Rust. It is an early experiment.
+**Speech recognition for the smallest devices.**
 
-The idea: how much speech recognition can fit in **under 5 MB of model and 10 MiB of memory**, on one CPU thread, with no third-party libraries in the engine?
+Speech recognition should not need the cloud, a GPU or gigabytes of memory. NanoASR is built from scratch to run offline on one CPU thread, and your voice never leaves your device.
 
-## What it can do today
+- **Tiny:** under 5 MB of model and 10 MiB of memory
+- **Private:** no internet, no account, no server
+- **Independent:** its own Rust engine with no third-party libraries, and its own model trained from zero
+- **Open:** the engine and training code are here to read and use
 
-It recognizes **35 single English words**, such as "yes", "stop" and "seven". On speakers it has not heard before, it gets about 7 in 10 right.
+## Where it is today
+
+This is the first step. NanoASR recognizes **35 single English words**, such as "yes", "stop" and "seven". On speakers it has not heard before, it gets about 7 in 10 right.
 
 | | Result |
 |---|---|
@@ -17,9 +22,9 @@ It recognizes **35 single English words**, such as "yes", "stop" and "seven". On
 
 Accuracy is from the Google Speech Commands v0.02 test list. Memory was measured on one computer, an Apple M2. [Full results](docs/results/2026-12-30-apple-m2.md)
 
-## What it cannot do
+## Current limits
 
-- It cannot write down sentences.
+- It cannot write down sentences yet.
 - It only knows English words from its list. Other words give wrong text.
 - It still makes many mistakes, so do not use it to control anything important.
 - It has not been tested on phones.
@@ -41,12 +46,10 @@ You need Rust, and FFmpeg to convert audio.
 2. A second language
 3. A phone app
 
-These are plans, not promises.
-
 ## More
 
 - [Guide](docs/GUIDE.md): build, test, train and evaluate
 - [Model card](docs/MODEL_CARD.md): the 35-word model
-- [AGENTS.md](AGENTS.md): how the engine works
+- [Engine](docs/ENGINE.md): how it works and the model format
 
 Code license: [Apache-2.0](LICENSE). Training data: Speech Commands v0.02 by Pete Warden, Google, CC BY 4.0.
