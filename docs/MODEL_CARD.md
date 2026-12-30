@@ -38,7 +38,7 @@ On an Apple M2, 60 seconds of audio takes 0.248 s of CPU time with 4144 KiB peak
 
     git clone https://github.com/sudo-de/NanoASR
     cargo build --release
-    ./target/release/nanoasr nanoasr.bin < clip.s16le
+    ./target/release/nanoasr nanoasr-en-words-int4.bin < clip.s16le
 
 Input is raw mono signed 16-bit little-endian PCM at 16 kHz, one utterance per run.
 
