@@ -36,6 +36,36 @@ fn scalar4(x: &[i16], w: &[u8], out: &mut [i32]) {
     }
 }
 
+/// 1-bit rows hold eight weights per byte, lowest bit first: 1 is +1, 0 is -1.
+/// The dot product is twice the sum of inputs whose bit is set, minus all inputs.
+/// For each byte, eight lanes of 0 (bit clear) or -1 (bit set), lowest bit first.
+static MASKS: [[i16; 8]; 256] = {
+    let mut t = [[0; 8]; 256];
+    let mut b = 0;
+    while b < 256 {
+        let mut k = 0;
+        while k < 8 {
+            t[b][k] = -((b as i16 >> k) & 1);
+            k += 1;
+        }
+        b += 1;
+    }
+    t
+};
+fn scalar1(x: &[i16], w: &[u8], out: &mut [i32]) {
+    let total: i32 = x.iter().map(|&a| i32::from(a)).sum();
+    let mut mask = [0i16; D];
+    let mask = &mut mask[..x.len()];
+    for (y, row) in out.iter_mut().zip(w.chunks_exact(x.len() / 8)) {
+        // Expand the bits to 0 or -1 first so the sum vectorizes.
+        for (m, &bits) in mask.chunks_exact_mut(8).zip(row) {
+            m.copy_from_slice(&MASKS[usize::from(bits)]);
+        }
+        let set: i32 = x.iter().zip(&*mask).map(|(&a, &m)| i32::from(a & m)).sum();
+        *y = 2 * set - total;
+    }
+}
+
 // Every SIMD kernel handles complete chunks only: 32 inputs, or 16 in AVX2 and
 // WebAssembly. Both input widths (160 and 512) are multiples of 32.
 #[cfg(target_arch = "x86_64")]
@@ -75,6 +105,38 @@ mod avx2 {
         }
         sum(acc)
     }
+    /// 16 inputs per step. Set bits become -1 and clear bits +1, so the sum is negated.
+    #[target_feature(enable = "avx2")]
+    #[inline]
+    unsafe fn row1(x: &[i16], w: &[u8]) -> i32 {
+        let lanes = _mm256_setr_epi16(
+            1,
+            2,
+            4,
+            8,
+            16,
+            32,
+            64,
+            128,
+            256,
+            512,
+            1024,
+            2048,
+            4096,
+            8192,
+            16384,
+            i16::MIN,
+        );
+        let one = _mm256_set1_epi16(1);
+        let mut acc = _mm256_setzero_si256();
+        for (a, b) in x.chunks_exact(16).zip(w.chunks_exact(2)) {
+            let v = _mm256_loadu_si256(a.as_ptr().cast());
+            let bits = _mm256_set1_epi16(i16::from_le_bytes([b[0], b[1]]));
+            let set = _mm256_cmpeq_epi16(_mm256_and_si256(bits, lanes), lanes);
+            acc = _mm256_add_epi32(acc, _mm256_madd_epi16(v, _mm256_or_si256(set, one)));
+        }
+        -sum(acc)
+    }
     #[target_feature(enable = "avx2")]
     pub unsafe fn int8(x: &[i16], w: &[u8], out: &mut [i32]) {
         for (y, row) in out.iter_mut().zip(w.chunks_exact(x.len())) {
@@ -85,6 +147,12 @@ mod avx2 {
     pub unsafe fn int4(x: &[i16], w: &[u8], out: &mut [i32]) {
         for (y, row) in out.iter_mut().zip(w.chunks_exact(x.len() / 2)) {
             *y = row4(x, row);
+        }
+    }
+    #[target_feature(enable = "avx2")]
+    pub unsafe fn int1(x: &[i16], w: &[u8], out: &mut [i32]) {
+        for (y, row) in out.iter_mut().zip(w.chunks_exact(x.len() / 8)) {
+            *y = row1(x, row);
         }
     }
 }
@@ -153,6 +221,37 @@ mod dotprod {
             *y = 64 * vaddvq_s32(vaddq_s32(h[0], h[1])) + vaddvq_s32(vaddq_s32(l[0], l[1]));
         }
     }
+    /// 32 inputs per step. Table lookups copy each weight byte to eight lanes,
+    /// and set bits become -1, so sdot sums the inputs whose bit is set, negated.
+    #[target_feature(enable = "neon,dotprod")]
+    pub unsafe fn int1(x: &[i16], w: &[u8], out: &mut [i32]) {
+        let (mut high, mut low) = ([0i8; D], [0i8; D]);
+        for (i, &a) in x.iter().enumerate() {
+            (high[i], low[i]) = split(a);
+        }
+        let total: i32 = x.iter().map(|&a| i32::from(a)).sum();
+        let n = x.len();
+        let lanes = vld1q_u8([1u8, 2, 4, 8, 16, 32, 64, 128, 1, 2, 4, 8, 16, 32, 64, 128].as_ptr());
+        let spread = [
+            vld1q_u8([0u8, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 1, 1, 1, 1].as_ptr()),
+            vld1q_u8([2u8, 2, 2, 2, 2, 2, 2, 2, 3, 3, 3, 3, 3, 3, 3, 3].as_ptr()),
+        ];
+        for (y, row) in out.iter_mut().zip(w.chunks_exact(n / 8)) {
+            let mut h = [vdupq_n_s32(0); 2];
+            let mut l = h;
+            for (i, b) in row.chunks_exact(4).enumerate() {
+                let word =
+                    vreinterpretq_u8_u32(vdupq_n_u32(u32::from_le_bytes([b[0], b[1], b[2], b[3]])));
+                for k in 0..2 {
+                    let m = vreinterpretq_s8_u8(vtstq_u8(vqtbl1q_u8(word, spread[k]), lanes));
+                    h[k] = sdot(h[k], vld1q_s8(high[32 * i + 16 * k..].as_ptr()), m);
+                    l[k] = sdot(l[k], vld1q_s8(low[32 * i + 16 * k..].as_ptr()), m);
+                }
+            }
+            let set = -(64 * vaddvq_s32(vaddq_s32(h[0], h[1])) + vaddvq_s32(vaddq_s32(l[0], l[1])));
+            *y = 2 * set - total;
+        }
+    }
 }
 
 #[cfg(all(target_arch = "wasm32", target_feature = "simd128"))]
@@ -208,12 +307,31 @@ mod simd128 {
             *y = row4(x, row);
         }
     }
+    /// Set bits become -1 and clear bits +1, so the sum is negated.
+    #[inline]
+    fn row1(x: &[i16], w: &[u8]) -> i32 {
+        let lanes = i16x8(1, 2, 4, 8, 16, 32, 64, 128);
+        let one = i16x8_splat(1);
+        let mut acc = i32x4_splat(0);
+        for (a, &b) in x.chunks_exact(8).zip(w) {
+            let v = unsafe { v128_load(a.as_ptr().cast()) };
+            let set = i16x8_eq(v128_and(i16x8_splat(b.into()), lanes), lanes);
+            acc = i32x4_add(acc, i32x4_dot_i16x8(v, v128_or(set, one)));
+        }
+        -sum(acc)
+    }
+    pub fn int1(x: &[i16], w: &[u8], out: &mut [i32]) {
+        for (y, row) in out.iter_mut().zip(w.chunks_exact(x.len() / 8)) {
+            *y = row1(x, row);
+        }
+    }
 }
 
 #[derive(Clone, Copy)]
 pub struct Kernel {
     pub int8: Mat,
     pub int4: Mat,
+    pub int1: Mat,
     pub name: &'static str,
 }
 pub fn choose(force_scalar: bool) -> Kernel {
@@ -223,6 +341,7 @@ pub fn choose(force_scalar: bool) -> Kernel {
             return Kernel {
                 int8: |x, w, y| unsafe { avx2::int8(x, w, y) },
                 int4: |x, w, y| unsafe { avx2::int4(x, w, y) },
+                int1: |x, w, y| unsafe { avx2::int1(x, w, y) },
                 name: "avx2",
             };
         }
@@ -231,6 +350,7 @@ pub fn choose(force_scalar: bool) -> Kernel {
             return Kernel {
                 int8: |x, w, y| unsafe { dotprod::int8(x, w, y) },
                 int4: |x, w, y| unsafe { dotprod::int4(x, w, y) },
+                int1: |x, w, y| unsafe { dotprod::int1(x, w, y) },
                 name: "dotprod",
             };
         }
@@ -238,6 +358,7 @@ pub fn choose(force_scalar: bool) -> Kernel {
         return Kernel {
             int8: simd128::int8,
             int4: simd128::int4,
+            int1: simd128::int1,
             name: "simd128",
         };
     }
@@ -245,6 +366,7 @@ pub fn choose(force_scalar: bool) -> Kernel {
     Kernel {
         int8: scalar,
         int4: scalar4,
+        int1: scalar1,
         name: "portable",
     }
 }
@@ -267,6 +389,7 @@ mod tests {
         for (simd, portable, bytes) in [
             (k.int8, scalar as Mat, x.len()),
             (k.int4, scalar4, x.len() / 2),
+            (k.int1, scalar1, x.len() / 8),
         ] {
             let (mut a, mut b) = ([0; 3], [0; 3]);
             simd(x, &w[..rows * bytes], &mut a);
@@ -293,7 +416,7 @@ mod tests {
     #[test]
     fn extremes_do_not_overflow() {
         for a in [-2047, 2047] {
-            for b in [0x80, 0x81, 0x7f, 0x77, 0x88, 0xf0, 0x0f] {
+            for b in [0x80, 0x81, 0x7f, 0x77, 0x88, 0xf0, 0x0f, 0x00, 0xff] {
                 agree(&[a; 512], &[b; 3 * 512]);
             }
         }
@@ -309,6 +432,19 @@ mod tests {
             let mut y = [0];
             mat(&x, &w, &mut y);
             assert_eq!(y, [-1 + 70 + 100 - 8000]);
+        }
+    }
+
+    #[test]
+    fn int1_bit_order_and_sign() {
+        let mut x = [0; 32];
+        (x[0], x[1], x[8], x[9]) = (1, 10, 100, 1000);
+        let mut w = [0; 4];
+        (w[0], w[1]) = (0b01, 0b10); // +1, -1, then -1, +1
+        for mat in [scalar1, choose(false).int1] {
+            let mut y = [0];
+            mat(&x, &w, &mut y);
+            assert_eq!(y, [1 - 10 - 100 + 1000]);
         }
     }
 }

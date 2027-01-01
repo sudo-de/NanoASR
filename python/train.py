@@ -2,7 +2,7 @@
 import os
 for key in ('OPENBLAS_NUM_THREADS','MKL_NUM_THREADS','OMP_NUM_THREADS','BLIS_NUM_THREADS','VECLIB_MAXIMUM_THREADS'):
     os.environ[key]='1'
-import argparse,json,subprocess,wave
+import argparse,json,subprocess,unicodedata,wave
 from pathlib import Path
 import numpy as np
 D,L,V=512,19,29
@@ -14,20 +14,48 @@ def init(seed=7):
     return [(rng.standard_normal((m,n),dtype=np.float32)/np.float32(n**.5),np.zeros(m,'f'))
             for n,m in [(160,D)]+[(D,D)]*L+[(D,V)]]
 
-def export(net,path,int4=False):
-    """INT8 weights, or INT4 in the residual layers (NANO0002, low nibble first)."""
+MAGIC={8:b'NANO0001',4:b'NANO0002',1:b'NANO0003'}
+
+def quantize(w,bits):
+    """Per-row scale and integer weights. 1-bit uses the mean magnitude and the sign."""
+    if bits==1:
+        return np.maximum(abs(w).mean(1),1e-8),np.where(w>=0,1,-1).astype('i1')
+    top=7 if bits==4 else 127
+    scale=np.maximum(abs(w).max(1),1e-8)/top
+    return scale,np.rint(w/scale[:,None]).clip(-top,top).astype('i1')
+
+def rounded(net,bits):
+    """Copy of the network with the residual layers as the engine will see them."""
+    if bits==8:return net
+    return [((lambda s,q:q*s[:,None])(*quantize(w,bits)),b) if 0<i<=L else (w,b) for i,(w,b) in enumerate(net)]
+
+def export(net,path,bits=8):
+    """INT8 weights, or INT4 (NANO0002, low nibble first) or 1-bit (NANO0003,
+    lowest bit first, 1 is +1) in the residual layers."""
     with open(path,'wb') as out:
-        out.write(b'NANO0002' if int4 else b'NANO0001')
+        out.write(MAGIC[bits])
         for i,(w,b) in enumerate(net):
             if not (np.isfinite(w).all() and np.isfinite(b).all()):
                 raise ValueError("Unstable training")
-            top=7 if int4 and 0<i<=L else 127
-            scale=np.maximum(abs(w).max(1),1e-8)/top
+            scale,q=quantize(w,bits if 0<i<=L else 8)
             out.write(scale.astype('<f4').tobytes())
             out.write(b.astype('<f4').tobytes())
-            q=np.rint(w/scale[:,None]).clip(-top,top).astype('i1')
-            if top==7:q=(q[:,::2]&15)|((q[:,1::2]&15)<<4)
+            if 0<i<=L and bits==4:q=(q[:,::2]&15)|((q[:,1::2]&15)<<4)
+            if 0<i<=L and bits==1:q=np.packbits(q>0,axis=1,bitorder='little')
             out.write(q.tobytes())
+
+def write_pack(net,folder,tokens,bits=8):
+    """A language pack: model.bin and tokens.txt (UTF-8, one token per line,
+    the CTC blank first). The engine reads the folder in place of a model file."""
+    tokens=[unicodedata.normalize('NFC',t) for t in tokens]
+    if len(tokens)!=net[-1][0].shape[0]:
+        raise ValueError(f"{len(tokens)} tokens for {net[-1][0].shape[0]} outputs")
+    if len(set(tokens))!=len(tokens) or any(not t or '\n' in t or '\r' in t for t in tokens):
+        raise ValueError("Tokens must be unique, non-empty and one line each")
+    folder=Path(folder)
+    folder.mkdir(parents=True,exist_ok=True)
+    export(net,folder/'model.bin',bits)
+    (folder/'tokens.txt').write_text(''.join(t+'\n' for t in tokens),encoding='utf8')
 
 def features(pcm):
     data=subprocess.check_output([exe,'--features'],input=pcm,stderr=subprocess.DEVNULL)

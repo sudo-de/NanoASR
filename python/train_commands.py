@@ -150,16 +150,6 @@ def accuracy(net,pcm,words):
         good+=sum(a==b for a,b in zip(greedy(logits),words[i:i+256]))
     return good/len(pcm)
 
-def fake_int4(net):
-    """Rounded copy of the residual weights, for quantization-aware training."""
-    out=[]
-    for i,(w,b) in enumerate(net):
-        if 0<i<=L:
-            s=np.maximum(abs(w).max(1,keepdims=True),1e-8)/7
-            w=np.rint(w/s)*s
-        out.append((w,b))
-    return out
-
 if __name__=='__main__':
     p=argparse.ArgumentParser(description=__doc__,formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument('dataset',type=Path,help='unpacked speech_commands_v0.02 folder')
@@ -169,7 +159,9 @@ if __name__=='__main__':
     p.add_argument('--batch',type=int,default=64)
     p.add_argument('--seed',type=int,default=7)
     p.add_argument('--resume',type=Path,help='float checkpoint (.npz)')
-    p.add_argument('--int4',action='store_true',help='train through INT4 rounding and export INT4')
+    p.add_argument('--bits',type=int,choices=(8,4,1),default=8,
+                   help='residual weight bits; 4 and 1 train through the rounding and export that format')
+    p.add_argument('--int4',action='store_const',const=4,dest='bits',help='same as --bits 4')
     p.add_argument('--limit',type=int,help='use only this many training clips, for smoke tests')
     args=p.parse_args()
     args.output.mkdir(parents=True)
@@ -213,7 +205,7 @@ if __name__=='__main__':
                 at=rng.integers(len(source)-RATE)
                 x[k]=source[at:at+RATE]*rng.uniform(0,1)
                 texts[k]=''
-            used=fake_int4(net) if args.int4 else net
+            used=rounded(net,args.bits)
             logits,saved=batch_forward(used,batch_features(x))
             loss,g=batch_ctc(logits,texts)
             grads=[v for pair in batch_backward(used,saved,g) for v in pair]
@@ -228,10 +220,10 @@ if __name__=='__main__':
                 b*=.999;b+=.001*d*d
                 v-=np.float32(fix)*a/(np.sqrt(b)+1e-8)
             total+=loss
-        acc=accuracy(fake_int4(net) if args.int4 else net,vpcm,vwords)
+        acc=accuracy(rounded(net,args.bits),vpcm,vwords)
         print(f'epoch {epoch+1} loss {total/max(1,len(order)//args.batch):.4f} validation {acc:.4f} '
               f'cpu {time.process_time()-start:.0f}s',flush=True)
         if acc>best:
             best=acc
             np.savez(args.output/'model.npz',*params)
-            export(net,args.output/('int4.bin' if args.int4 else 'int8.bin'),int4=args.int4)
+            export(net,args.output/f'int{args.bits}.bin',args.bits)

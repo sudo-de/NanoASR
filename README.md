@@ -40,6 +40,20 @@ You need Rust, and FFmpeg to convert audio. Replace clip.wav with your own recor
     cargo build --release
     ffmpeg -loglevel error -i clip.wav -ac 1 -ar 16000 -f s16le - | ./target/release/nanoasr models/demo.bin
 
+## Design
+
+| Part | Choice | Status |
+|---|---|---|
+| Runtime | Rust, no third-party libraries | Done |
+| Training | Python: NumPy, and PyTorch for sentences | Done |
+| Weight precision | 1-bit, INT4 or INT8 | Done in the engine and training. No trained 1-bit model yet |
+| Tokenizer | Letters now. Word pieces later, with its own code | Letters done |
+| Speech encoder | Streaming network, binary-aware training | Done. Binary-aware training not yet tried on real speech |
+| Decoder | CTC, greedy | Done |
+| CPU acceleration | AVX2, ARM NEON with dotprod, WebAssembly SIMD | Done |
+| Language support | Language packs: a folder with model.bin and tokens.txt | Done in the engine. Only English models so far |
+| Text encoding | Unicode UTF-8 | Done |
+
 ## Roadmap
 
 | Step | Goal | Status |
