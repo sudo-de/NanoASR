@@ -62,6 +62,18 @@ The tokenizer will be NanoASR's own code, not a third-party library.
 - Mixed speech (English, Hindi and Bengali in one sentence): one pack with all three scripts. This is simpler than a separate language detector, which picks one language at a time.
 - A language detector may still help when there are 100+ packs to choose from.
 
+## Research questions
+
+The engine is ready. The open questions are about accuracy. Each answer will be reported with its data, hardware and compiler settings, including misses.
+
+| Question | Target | How it is measured |
+|---|---|---|
+| 1. Can a model under 5 MB write English sentences? | Fewer than 30 wrong words in 100 on LibriSpeech test-clean, no language model | Word error rate on unseen speakers |
+| 2. How much accuracy does 1-bit cost? | Within 5 points of INT4, under 1.5 MB | Same test set, INT4 against 1-bit |
+| 3. Does the design work for other languages? | Hindi and Bengali packs, each under 5 MB | Character error rate on public test sets |
+| 4. Do word pieces beat letters? | Fewer errors with 256 to 1,000 pieces of our own | Same model size, pieces against letters |
+| 5. Does it stay small on real devices? | Faster than real time on a low-cost phone and in a browser, under 10 MiB | CPU time and peak memory |
+
 ## Limits to be honest about
 
 - 100+ languages in under 1 MB with good accuracy is not realistic. A shared encoder with downloadable packs is.
