@@ -26,6 +26,7 @@ Accuracy is from the Google Speech Commands v0.02 test list. Memory was measured
 
 - It cannot write down sentences yet.
 - It only knows English words from its list. Other words give wrong text.
+- The engine can read other languages and 1-bit models, but none has been trained yet.
 - It still makes many mistakes, so do not use it to control anything important.
 - It has not been tested on phones.
 
@@ -47,7 +48,7 @@ You need Rust, and FFmpeg to convert audio. Replace clip.wav with your own recor
 | Runtime | Rust, no third-party libraries | Done |
 | Training | Python: NumPy, and PyTorch for sentences | Done |
 | Weight precision | 1-bit, INT4 or INT8 | Done in the engine and training. No trained 1-bit model yet |
-| Tokenizer | Letters now. Word pieces later, with its own code | Letters done |
+| Tokenizer | Letters now. Word pieces later, about 256 to 1,000 per language, with its own code | Letters done |
 | Speech encoder | Streaming network, binary-aware training | Done. Binary-aware training not yet tried on real speech |
 | Decoder | CTC, greedy | Done |
 | CPU acceleration | AVX2, ARM NEON with dotprod, WebAssembly SIMD | Done |
@@ -58,20 +59,24 @@ You need Rust, and FFmpeg to convert audio. Replace clip.wav with your own recor
 
 | Step | Goal | Status |
 |---|---|---|
-| 1. Engine | Rust, INT4 and INT8, one CPU thread | Done |
+| 1. Engine | Rust, 1-bit, INT4 and INT8, language packs, one CPU thread | Done |
 | 2. Single words | 35 English words | Done, 72.7% correct |
-| 3. English sentences | First model that writes full sentences | Next |
+| 3. English sentences | First model that writes full sentences, then 1-bit if accuracy holds | Next |
 | 4. Better sentences | Fewer than 30 wrong words in 100 on LibriSpeech test-clean | Planned |
-| 5. Open ASR Leaderboard | Test on its public English datasets, then submit | Planned |
-| 6. More languages | One small model per language | Planned |
-| 7. Phones | Android and iOS app library, tested on real devices | Planned |
+| 5. Hindi and Bengali | One language pack each | Planned |
+| 6. Mixed speech | English, Hindi and Bengali in the same sentence | Planned |
+| 7. Indian languages | All 22 scheduled languages | Planned |
+| 8. Phones | Android and iOS app library, tested on real devices | Planned |
+| 9. Benchmarks | Open ASR Leaderboard, and the same test clips against Google, Apple and Telegram | Planned |
+| 10. Global languages | 100+ languages | Later |
 
-The limits stay the same at every step: under 5 MB of model, under 10 MiB of memory, offline. The aim is the best accuracy for this size, not the top of the leaderboard.
+NanoASR Micro keeps the same limits at every step: under 5 MB of model, under 10 MiB of memory, offline. Larger versions are research targets in the [plan](docs/PLAN.md). The aim is the best accuracy for the size, not the top of the leaderboard.
 
 ## More
 
+- [Plan](docs/PLAN.md): sizes, languages and design goals
 - [Guide](docs/GUIDE.md): build, test, train and evaluate
 - [Model card](docs/MODEL_CARD.md): the 35-word model
-- [Engine](docs/ENGINE.md): how it works and the model format
+- [Engine](docs/ENGINE.md): how it works, the model formats and language packs
 
-Code license: [Apache-2.0](LICENSE). Training data: Speech Commands v0.02 by Pete Warden, Google, CC BY 4.0.
+Code license: [Apache-2.0](LICENSE). Training data: Speech Commands v0.02 by Pete Warden, Google, CC BY 4.0. The sentence trainer uses LibriSpeech by Vassil Panayotov and others, CC BY 4.0.
