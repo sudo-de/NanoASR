@@ -73,7 +73,7 @@ def transcribe(exe, model, pcm, flags=()):
     p = subprocess.run([str(exe), str(model), *flags], input=pcm, capture_output=True)
     if p.returncode:
         raise ValueError(f"{exe} failed: {p.stderr.decode(errors='replace').strip()}")
-    return p.stdout.decode("ascii").rstrip("\n")
+    return p.stdout.decode("utf-8").rstrip("\n")
 
 def confusion(refs, hyps, commands):
     counts = {command: Counter() for command in commands}

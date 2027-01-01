@@ -6,14 +6,16 @@ mod model;
 
 use features::Features;
 use kernels::choose;
-use model::{size, Model};
+use model::{size, vocab, Bits, Model};
 use std::{
     env,
     fs::{self, File},
     io::{self, Error, ErrorKind, Read, Write},
+    path::Path,
 };
 
-const VOCAB: &[u8; 29] = b"_ abcdefghijklmnopqrstuvwxyz'";
+/// Tokens of a plain model file: blank, space, a to z and the apostrophe.
+const ENGLISH: &str = "_ abcdefghijklmnopqrstuvwxyz'";
 
 fn invalid(msg: &str) -> Error {
     Error::new(ErrorKind::InvalidData, msg)
@@ -23,6 +25,42 @@ fn emit(out: &mut impl Write, values: &[f32]) -> io::Result<()> {
         out.write_all(&a.to_le_bytes())?;
     }
     Ok(())
+}
+/// Reads tokens.txt of a language pack: UTF-8, one token per line, taken
+/// exactly as written. The first line is the CTC blank and is never printed.
+fn read_tokens(path: &Path) -> io::Result<Vec<String>> {
+    let text = fs::read_to_string(path)
+        .map_err(|e| Error::new(e.kind(), format!("{}: {e}", path.display())))?;
+    let text = text.strip_suffix('\n').unwrap_or(&text);
+    let tokens: Vec<String> = text
+        .split('\n')
+        .map(|t| t.strip_suffix('\r').unwrap_or(t).to_owned())
+        .collect();
+    if tokens[1..].iter().any(String::is_empty) {
+        return Err(invalid("empty token in tokens.txt"));
+    }
+    Ok(tokens)
+}
+/// A model file, or a language pack folder holding model.bin and tokens.txt.
+fn open(path: &str) -> io::Result<(File, Bits, Vec<String>)> {
+    let path = Path::new(path);
+    let (model, tokens) = if path.is_dir() {
+        (
+            path.join("model.bin"),
+            read_tokens(&path.join("tokens.txt"))?,
+        )
+    } else {
+        (path.to_owned(), ENGLISH.chars().map(String::from).collect())
+    };
+    let mut f = File::open(&model)
+        .map_err(|e| Error::new(e.kind(), format!("{}: {e}", model.display())))?;
+    let mut magic = [0; 8];
+    f.read_exact(&mut magic)?;
+    let bits = Bits::from_magic(&magic).ok_or_else(|| invalid("wrong model format"))?;
+    if vocab(bits, f.metadata()?.len()) != Some(tokens.len()) {
+        return Err(invalid("model length does not match the number of tokens"));
+    }
+    Ok((f, bits, tokens))
 }
 fn main() -> io::Result<()> {
     let args: Vec<_> = env::args().skip(1).collect();
@@ -40,21 +78,14 @@ fn main() -> io::Result<()> {
     let feat = args.first().is_some_and(|s| s == "--features");
     if args.is_empty() || gate && raw || feat && args.len() != 1 {
         return Err(invalid(
-            "nanoasr --features | nanoasr MODEL [--gate | --logits] [--scalar]",
+            "nanoasr --features | nanoasr MODEL|PACK [--gate | --logits] [--scalar]",
         ));
     }
-    let mut int4 = false;
-    let mut file = if feat {
-        None
+    let (mut file, bits, tokens) = if feat {
+        (None, Bits::Int8, Vec::new())
     } else {
-        let mut f = File::open(&args[0])?;
-        let mut magic = [0; 8];
-        f.read_exact(&mut magic)?;
-        int4 = &magic == b"NANO0002";
-        if !int4 && &magic != b"NANO0001" || f.metadata()?.len() != size(int4) as u64 {
-            return Err(invalid("wrong model format or length"));
-        }
-        Some(f)
+        let (f, bits, tokens) = open(&args[0])?;
+        (Some(f), bits, tokens)
     };
     let kernel = choose(portable);
     let mut input = io::stdin().lock();
@@ -105,22 +136,22 @@ fn main() -> io::Result<()> {
         }
         // Read once, on the first active block. No allocations per prediction.
         if let Some(mut model) = file.take() {
-            weights.resize(size(int4) - 8, 0u8);
+            weights.resize(size(bits, tokens.len()) - 8, 0u8);
             model.read_exact(&mut weights)?;
         }
-        let logits = net.predict(&weights, &f, int4, kernel);
+        let logits = net.predict(&weights, &f, bits, tokens.len(), kernel);
         if raw {
-            emit(&mut out, &logits)?;
+            emit(&mut out, logits)?;
             continue;
         }
         let mut best = 0;
-        for i in 1..29 {
+        for i in 1..logits.len() {
             if logits[i] > logits[best] {
                 best = i;
             }
         }
         if best != 0 && best != last {
-            out.write_all(&[VOCAB[best]])?;
+            out.write_all(tokens[best].as_bytes())?;
             out.flush()?;
         }
         last = best;

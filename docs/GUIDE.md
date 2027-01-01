@@ -31,7 +31,9 @@ One utterance per invocation. Transcripts go to stdout and diagnostics to stderr
 - make compare adds the C compiler, Linux /proc, FFmpeg with Flite and the C reference. For the shipped binary use NANOASR_BIN=./bin/nanoasr-linux-x86_64 python3 bench/compare.py after building C with make nano.
 - make bench runs bench/bench.py, which reports CPU time and peak memory on macOS or Linux.
 - WebAssembly: RUSTFLAGS="-C target-feature=+simd128" cargo build --release --target wasm32-wasip1 builds a WASI program. It has been run in Node only. Android and iOS targets pass cargo check, but there is no app library or device test yet.
-- To train on Google Speech Commands: python3 python/train_commands.py DATASET OUTPUT --epochs 10. Add --int4 --resume OUTPUT/model.npz with a new output folder to fine-tune for INT4.
+- To train on Google Speech Commands: python3 python/train_commands.py DATASET OUTPUT --epochs 10. Add --bits 4 (or --int4) or --bits 1 --resume OUTPUT/model.npz with a new output folder to fine-tune through INT4 or 1-bit rounding.
+- To train sentences: python/train_sentences.py, on a GPU. Add --bits 1 to train for 1-bit weights. For another language, give prepare --tokens FILE: UTF-8, one character per line, the blank first.
+- Language packs: a folder with model.bin and tokens.txt, passed in place of a model file, for example ./target/release/nanoasr packs/bn < clip.s16le. Output is UTF-8. See ENGINE.md for the format.
 - For training on your own clips run make rust first, then use the manifest example in docs/v0.1.md. The older build and benchmarking instructions there describe the C baseline only. Training consumes more RAM than inference.
 
 ## Evaluate recordings
