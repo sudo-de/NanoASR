@@ -4,13 +4,14 @@ NanoASR is a single-threaded, offline speech recognition engine. The main constr
 
 ## Where things are
 
-- src/main.rs is the Rust CLI, model reader and greedy CTC decoder. src/features.rs holds feature extraction, src/model.rs the weight layout and temporal state, and src/kernels.rs the integer kernels. No external crates are needed.
+- src/main.rs is the Rust CLI, model and language pack reader, and greedy CTC decoder. src/features.rs holds feature extraction, src/model.rs the weight layout and temporal state, and src/kernels.rs the integer kernels. No external crates are needed.
 - baseline/nano.c is the v0.1 comparison baseline. Keep a reproducible copy if you change it.
 - python/train.py trains in NumPy and exports quantized weights. It uses the Rust command's --features mode by default. NANOASR_BIN can select a different executable.
 - python/demo.py trains from synthetic Flite commands and overwrites models/demo.bin. Use a separate copy of the project when reproducing the original model.
 - tests/test_train.py checks CTC gradients, training loss and numerical export error. bench/compare.py checks runtime parity and measures Linux CPU time and peak RSS. python/evaluate.py scores transcript JSONL files by ID.
 - python/batch_evaluate.py runs a WAV manifest through the Rust command, one process per clip, and reports command accuracy and a confusion matrix. tests/test_batch.py covers it with fabricated fixtures.
 - python/train_commands.py trains on Google Speech Commands with NumPy mini-batches on one CPU thread and can export INT4 or 1-bit. tests/test_commands.py checks it against train.py, the engine and finite differences.
+- python/train_sentences.py trains a sentence model on LibriSpeech with PyTorch, on a GPU. Its design (depthwise time convolutions and pointwise layers) is not in the Rust engine yet.
 - bench/bench.py compares CPU time and peak RSS of any engine commands on macOS or Linux.
 
 ## How a prediction works

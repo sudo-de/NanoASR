@@ -26,6 +26,7 @@ Accuracy is from the Google Speech Commands v0.02 test list. Memory was measured
 
 - It cannot write down sentences yet.
 - It only knows English words from its list. Other words give wrong text.
+- The engine can read other languages and 1-bit models, but none has been trained yet.
 - It still makes many mistakes, so do not use it to control anything important.
 - It has not been tested on phones.
 
@@ -58,12 +59,12 @@ You need Rust, and FFmpeg to convert audio. Replace clip.wav with your own recor
 
 | Step | Goal | Status |
 |---|---|---|
-| 1. Engine | Rust, INT4 and INT8, one CPU thread | Done |
+| 1. Engine | Rust, 1-bit, INT4 and INT8, language packs, one CPU thread | Done |
 | 2. Single words | 35 English words | Done, 72.7% correct |
 | 3. English sentences | First model that writes full sentences | Next |
 | 4. Better sentences | Fewer than 30 wrong words in 100 on LibriSpeech test-clean | Planned |
 | 5. Open ASR Leaderboard | Test on its public English datasets, then submit | Planned |
-| 6. More languages | One small model per language | Planned |
+| 6. More languages | One small language pack per language | Engine ready, no models yet |
 | 7. Phones | Android and iOS app library, tested on real devices | Planned |
 
 The limits stay the same at every step: under 5 MB of model, under 10 MiB of memory, offline. The aim is the best accuracy for this size, not the top of the leaderboard.
@@ -72,6 +73,6 @@ The limits stay the same at every step: under 5 MB of model, under 10 MiB of mem
 
 - [Guide](docs/GUIDE.md): build, test, train and evaluate
 - [Model card](docs/MODEL_CARD.md): the 35-word model
-- [Engine](docs/ENGINE.md): how it works and the model format
+- [Engine](docs/ENGINE.md): how it works, the model formats and language packs
 
-Code license: [Apache-2.0](LICENSE). Training data: Speech Commands v0.02 by Pete Warden, Google, CC BY 4.0.
+Code license: [Apache-2.0](LICENSE). Training data: Speech Commands v0.02 by Pete Warden, Google, CC BY 4.0. The sentence trainer uses LibriSpeech by Vassil Panayotov and others, CC BY 4.0.
